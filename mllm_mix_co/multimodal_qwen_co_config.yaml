@@ -1,0 +1,150 @@
+# 多模态 Qwen3-8B Co-Attention 端到端训练配置文件
+# 使用 Co-Attention 融合层进行多模态融合，支持 Instruct-Tuning
+
+# 模型配置
+model:
+  baseline_type: "co_attention"  # co_attention, concat, late_fusion, text_only
+  qwen_model_name: "Qwen/Qwen3-8B"
+  vit_model_path: "./outputs/mllm_vit/checkpoints/best.pth"
+  wav2vec2_model_path: "superb/wav2vec2-base-superb-er"
+
+  # 序列长度配置
+  max_sequence_length: 32768  # Qwen3-8B-Instruct的最大上下文长度
+  enable_length_warning: true  # 是否启用长度超限警告
+
+  # LoRA配置
+  use_lora: true
+  lora_rank: 16             # 适中的rank平衡性能和效果
+  lora_alpha: 32            # 2 * lora_rank
+  lora_dropout: 0.1
+
+  # 多模态配置
+  multimodal_tokens: 256     # Co-Attention融合后的token数量
+
+  # 特征维度配置
+  vision_feature_dim: 768   # ViT特征维度
+  audio_feature_dim: 768    # HuBERT base模型特征维度 (facebook/hubert-base-ls960)
+
+  # Co-Attention配置
+  co_attention_hidden_dim: 512   # Co-Attention隐藏层维度
+  co_attention_heads: 8          # 注意力头数
+  co_attention_layers: 2         # Co-Attention层数
+
+# 数据配置
+data:
+  # 训练数据路径
+  train_csv_file: "./work_data/train_total_target_v2_json.csv"
+  train_image_dir: "./data/bdd100k/images/100k/train"
+  train_audio_dir: "./data/CREMA-D/AudioWAV"
+
+  # 验证数据路径
+  val_csv_file: "./work_data/val_total_target_v2_json.csv"
+  val_image_dir: "./data/bdd100k/images/100k/val"
+  val_audio_dir: "./data/CREMA-D/AudioWAV"
+
+  # 批量推理可由 CLI 覆盖
+  test_image_dir: "./data/bdd100k/images/100k/val"
+  test_audio_dir: "./data/CREMA-D/AudioWAV"
+
+  # 数据处理参数
+  max_text_length: 512
+  max_audio_length: 48000  # 3 秒 @ 16 kHz
+  image_size: [224, 224]
+
+  # Instruct配置
+  system_message: "You are a helpful AI assistant that can understand both images and audio. Please analyze the visual and auditory information to provide comprehensive and accurate responses."
+
+
+# 训练配置
+training:
+  num_epochs: 3
+  batch_size: 4
+  num_workers: 4
+  seed: 42
+
+  # 混合精度和梯度
+  use_amp: false          # 关闭混合精度训练，使用原生BFloat16
+  max_grad_norm: 1.0      # 适当的梯度裁剪
+
+  # 保存和日志
+  output_dir: "./outputs/multimodal_qwen_co_attention"
+  save_steps: 1000
+  eval_steps: 500
+  max_checkpoints: 1      # 最多保留的检查点数量（不包括best_model和latest）
+  use_json_template: true
+  save_trainable_only: true
+  save_optimizer_state: false
+
+# 优化器配置
+optimizer:
+  lr: 1e-6              # 5e-7
+  lora_lr: 2e-4         # LoRA参数学习率 1e-4
+  co_attention_lr: 1e-4 # Co-Attention层学习率 5e-5
+  weight_decay: 0.01
+  betas: [0.9, 0.999]
+  eps: 1e-8
+
+# 学习率调度器配置
+scheduler:
+  type: "cosine"        # cosine, linear, none
+  warmup_ratio: 0.1     # 预热步数比例
+
+# 日志配置
+logging:
+  log_steps: 50
+  use_wandb: false
+  wandb_project: "multimodal-qwen"
+  wandb_run_name: "multimodal-co-train"
+
+# 推理配置
+inference:
+  max_new_tokens: 512
+  temperature: 0.6
+  top_p: 0.95
+  do_sample: true
+  repetition_penalty: 1.2  # 重复惩罚，防止重复生成
+  top_k: 20                # Top-k采样
+  no_repeat_ngram_size: 3  # 禁止重复的n-gram大小
+
+# Co-Attention特定配置
+co_attention:
+  # 注意力可视化配置
+  save_attention_weights: false   # 是否保存注意力权重用于可视化
+  attention_output_dir: "./outputs/attention_visualizations"
+
+#  # 融合策略配置
+#  fusion_strategy: "concat_project"  # concat_project, weighted_sum, gated_fusion
+#
+#  # 训练策略
+#  freeze_base_model: false      # 是否冻结基础模型（仅训练Co-Attention和LoRA）
+#  gradual_unfreezing: false     # 是否使用渐进式解冻
+
+# 数据增强配置
+data_augmentation:
+  image_augmentation:
+    enabled: true
+    horizontal_flip: 0.5
+    color_jitter:
+      brightness: 0.2
+      contrast: 0.2
+      saturation: 0.2
+      hue: 0.1
+
+  audio_augmentation:
+    enabled: false    # 音频增强可能影响情感识别，暂时关闭
+    noise_injection: 0.0
+    time_stretch: 0.0
+
+# 评估配置
+evaluation:
+  # 评估指标
+  compute_bleu: false      # 是否计算BLEU分数
+  compute_rouge: false     # 是否计算ROUGE分数
+
+  # 生成样本配置
+  generate_samples: true   # 是否在验证时生成样本
+  num_generation_samples: 5 # 生成样本数量
+
+  # 保存预测结果
+  save_predictions: true
+  predictions_file: "validation_predictions.jsonl"

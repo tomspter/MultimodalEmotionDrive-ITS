@@ -1,0 +1,61 @@
+# IDE and operating-system files
+.idea/
+.vscode/
+.DS_Store
+
+# Python caches and virtual environments
+__pycache__/
+*.py[cod]
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+env/
+
+# Local credentials and environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Training logs, caches, and generated artifacts
+outputs/
+checkpoints/
+evaluation_results/
+data_analysis_results/
+wandb/
+runs/
+logs/
+*.log
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.onnx
+
+# Downloaded datasets and generated metadata
+data/
+dataset/
+work_data/
+BDD100K/
+CREMA-D/
+dataset_handle/*.csv
+dataset_handle/*.jsonl
+
+# Media and array artifacts
+*.wav
+*.mp3
+*.flac
+*.jpg
+*.jpeg
+*.png
+*.npy
+*.npz
+*.pkl
+*.pickle

@@ -1,0 +1,78 @@
+# BDD100K ViT Multi-task Learning Configuration
+
+# 基本设置
+seed: 42
+output_dir: "./outputs/mllm_vit"
+
+# 数据设置
+data:
+  train_images_dir: "./data/bdd100k/images/100k/train"
+  train_labels_dir: "./data/bdd100k/labels_per_image/train"
+  val_images_dir: "./data/bdd100k/images/100k/val"
+  val_labels_dir: "./data/bdd100k/labels_per_image/val"
+  image_size: [224, 224]  # [height, width]
+
+# 模型设置
+model:
+  backbone: "google/vit-base-patch16-224"  # 预训练ViT模型
+  num_scene_classes: 7      # 场景类别数
+  num_weather_classes: 7    # 天气类别数
+  num_timeofday_classes: 4  # 时间类别数
+  num_object_classes: 10    # 多标签物体识别类别数
+  dropout: 0.1
+  freeze_backbone: false     # 是否冻结backbone
+  use_global_pool: true     # 是否使用全局平均池化
+
+# 训练设置
+training:
+  num_epochs: 15
+  batch_size: 256    # 降低批次大小提高稳定性
+  num_workers: 8    # 降低工作进程数
+  use_amp: true     # 混合精度训练
+  gradient_clip: 1.0
+
+# 优化器设置
+optimizer:
+  name: "adamw"  # adamw, sgd
+  lr: 1e-5
+  weight_decay: 0.01
+  betas: [0.9, 0.999]
+  # SGD specific
+  momentum: 0.9
+
+# 学习率调度器
+scheduler:
+  name: "cosine"  # cosine, step, warmup, none
+  min_lr: 1e-7
+  # Step scheduler
+  step_size: 15
+  gamma: 0.1
+  # Warmup scheduler
+  warmup_pct: 0.1
+
+# 损失函数设置
+loss:
+  object_loss_weight: 1.0   # 多标签物体识别损失权重
+
+# 数据增强设置
+augmentation:
+  use_mixup_cutmix: true     # 是否使用MixUp/CutMix
+  mixup_alpha: 0.2           # MixUp的Beta分布参数
+  cutmix_alpha: 1.0          # CutMix的Beta分布参数
+  mixup_prob: 0.5            # 应用MixUp/CutMix的概率
+  switch_prob: 0.5           # 在MixUp和CutMix之间切换的概率
+  label_smoothing: 0.1       # 标签平滑参数
+
+# 日志和可视化
+logging:
+#  use_wandb: false
+#  wandb_project: "bdd100k-vit-multitask"
+#  experiment_name: "vit-base-multitask-v1"
+  log_interval: 200
+  plot_interval: 10
+
+# 评估设置
+evaluation:
+  eval_interval: 1  # 每几个epoch评估一次
+  save_predictions: true
+  compute_multilabel_metrics: true  # 计算多标签分类指标
